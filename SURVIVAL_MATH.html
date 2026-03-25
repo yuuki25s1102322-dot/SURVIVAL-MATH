@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Survival Math: Sound Edition</title>
+    <style>
+        :root {
+            --clr-easy: #00ff41;
+            --clr-normal: #00d4ff;
+            --clr-hard: #ffff00;
+            --clr-expert: #ff9d00;
+            --clr-lunatic: #ff003c;
+            --current-theme: var(--clr-normal);
+        }
+
+        body { font-family: 'Consolas', 'Monaco', monospace; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #050505; color: var(--current-theme); overflow: hidden; transition: color 0.5s ease; }
+        
+        .card { background: #111; padding: 2.5rem; border-radius: 12px; box-shadow: 0 0 40px rgba(0, 0, 0, 0.7); width: 380px; text-align: center; border: 1px solid var(--current-theme); position: relative; transition: border-color 0.5s ease; }
+        
+        .shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; border-color: #ff003c !important; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-8px, 0, 0); }
+            40%, 60% { transform: translate3d(8px, 0, 0); }
+        }
+
+        .flash { animation: flashAnim 0.3s ease-out; }
+        @keyframes flashAnim {
+            0% { background-color: #333; box-shadow: 0 0 60px var(--current-theme), inset 0 0 30px var(--current-theme); }
+            100% { background-color: #111; box-shadow: 0 0 40px rgba(0, 0, 0, 0.7); }
+        }
+
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        h1 { font-size: 2.2rem; letter-spacing: 2px; text-shadow: 0 0 15px var(--current-theme); margin-bottom: 1rem; color: #fff; line-height: 1.2; }
+        
+        .level-select { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+        .btn-level { background: transparent; padding: 12px; cursor: pointer; font-size: 0.85rem; transition: 0.2s; font-weight: bold; border: 1px solid; outline: none; }
+        
+        .btn-easy { color: var(--clr-easy); border-color: var(--clr-easy); }
+        .btn-easy:hover { background: var(--clr-easy); color: #000; }
+        
+        .btn-normal { color: var(--clr-normal); border-color: var(--clr-normal); }
+        .btn-normal:hover { background: var(--clr-normal); color: #000; }
+        
+        .btn-hard { color: var(--clr-hard); border-color: var(--clr-hard); }
+        .btn-hard:hover { background: var(--clr-hard); color: #000; }
+
+        .btn-expert { color: var(--clr-expert); border-color: var(--clr-expert); }
+        .btn-expert:hover { background: var(--clr-expert); color: #000; }
+        
+        .btn-lunatic { grid-column: span 2; color: var(--clr-lunatic); border-color: var(--clr-lunatic); border-width: 2px; animation: pulse 2s infinite; }
+        .btn-lunatic:hover { background: var(--clr-lunatic); color: #000; }
+
+        @keyframes pulse { 0%, 100% { box-shadow: 0 0 0px var(--clr-lunatic); } 50% { box-shadow: 0 0 15px var(--clr-lunatic); } }
+
+        .best-scores-board { text-align: left; padding: 15px; background: #000; border-radius: 8px; border: 1px solid #222; margin-top: 10px; }
+        .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 0.8rem; }
+        .score-item b { color: #fff; }
+        
+        .txt-easy { color: var(--clr-easy); }
+        .txt-normal { color: var(--clr-normal); }
+        .txt-hard { color: var(--clr-hard); }
+        .txt-expert { color: var(--clr-expert); }
+        .txt-lunatic { color: var(--clr-lunatic); }
+
+        .timer-container { font-size: 2rem; height: 45px; margin-bottom: 0px; color: #fff; font-weight: bold; position: relative; }
+        #bonus { font-size: 1.2rem; margin-left: 10px; transition: 0.3s; position: absolute; pointer-events: none; }
+        
+        .combo-container { height: 25px; margin: 5px 0 10px 0; }
+        .combo-text { font-size: 1.4rem; font-weight: bold; font-style: italic; color: var(--current-theme); text-shadow: 0 0 10px var(--current-theme); opacity: 0; }
+        .combo-anim { animation: comboPop 0.3s ease-out forwards; }
+        @keyframes comboPop {
+            0% { transform: scale(0.5) rotate(-5deg); opacity: 0; }
+            50% { transform: scale(1.3) rotate(2deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .question { font-size: 1.8rem; margin: 15px 0 25px 0; min-height: 80px; display: flex; align-items: center; justify-content: center; color: #fff; }
+        input { width: 90%; padding: 15px; font-size: 2.2rem; background: #000; color: #fff; border: none; border-bottom: 3px solid var(--current-theme); text-align: center; outline: none; transition: border-color 0.5s ease; border-radius: 0; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+        .game-stats { margin-top: 25px; font-size: 1rem; color: #888; border-top: 1px solid #222; padding-top: 15px; }
+        #current-score { color: var(--current-theme); font-weight: bold; }
+
+        .result-score { font-size: 3.5rem; color: var(--current-theme); margin: 10px 0 20px 0; text-shadow: 0 0 10px var(--current-theme); }
+        .btn-reboot { background: #fff; color: #000; border: none; padding: 15px; width: 100%; cursor: pointer; font-weight: bold; font-size: 1rem; }
+        .rank-title { font-size: 1.5rem; font-weight: bold; color: #fff; margin-top: 15px; padding: 5px; border-bottom: 2px solid var(--current-theme); display: inline-block; }
+    </style>
+</head>
+<body>
+
+<div class="card" id="main-card">
+    <div id="start-screen" class="screen active">
+        <h1>SURVIVAL MATH</h1>
+        <div class="level-select">
+            <button class="btn-level btn-easy" onclick="startGame('easy')">EASY</button>
+            <button class="btn-level btn-normal" onclick="startGame('normal')">NORMAL</button>
+            <button class="btn-level btn-hard" onclick="startGame('hard')">HARD</button>
+            <button class="btn-level btn-expert" onclick="startGame('expert')">EXPERT</button>
+            <button class="btn-level btn-lunatic" onclick="startGame('lunatic')">LUNATIC</button>
+        </div>
+        
+        <div class="best-scores-board">
+            <div class="score-grid">
+                <div class="score-item txt-easy">EASY: <b id="best-easy">0</b></div>
+                <div class="score-item txt-normal">NORMAL: <b id="best-normal">0</b></div>
+                <div class="score-item txt-hard">HARD: <b id="best-hard">0</b></div>
+                <div class="score-item txt-expert">EXPERT: <b id="best-expert">0</b></div>
+                <div class="score-item txt-lunatic" style="grid-column: span 2;">LUNATIC: <b id="best-lunatic">0</b></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="timer-container">⏱ <span id="timer">10.0</span><span id="bonus"></span></div>
+        <div class="combo-container">
+            <div id="combo-display" class="combo-text"></div>
+        </div>
+        <div id="question" class="question"></div>
+        <input type="number" id="answer" placeholder="?" autocomplete="off">
+        <div class="game-stats">SCORE: <span id="current-score">0</span></div>
+    </div>
+
+    <div id="result-screen" class="screen">
+        <h1>MISSION FAILED</h1>
+        <div id="rank-display" class="rank-title">ランク: -</div>
+        <div class="result-score" id="final-score">0</div>
+        <button class="btn-reboot" onclick="location.reload()">SYSTEM REBOOT</button>
+    </div>
+</div>
+
+<script>
+    let currentQuestion = {};
+    let score = 0;
+    let combo = 0; 
+    let timeLeft = 10.0;
+    let timerId = null;
+    let currentLevel = 'easy';
+
+    // --- サウンド用の設定 ---
+    let audioCtx = null;
+
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+    }
+
+    function playSound(type) {
+        if (!audioCtx) return;
+        
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        
+        const now = audioCtx.currentTime;
+        
+        if (type === 'correct') {
+            // 正解音：高くて短い「ピピッ」という音
+            oscillator.type = 'square';
+            oscillator.frequency.setValueAtTime(880, now); // A5
+            oscillator.frequency.exponentialRampToValueAtTime(1760, now + 0.1); // A6へ上がる
+            
+            gainNode.gain.setValueAtTime(0.05, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+            
+            oscillator.start(now);
+            oscillator.stop(now + 0.1);
+        } else if (type === 'wrong') {
+            // ミス音：低くて濁った「ブッ」という音
+            oscillator.type = 'sawtooth';
+            oscillator.frequency.setValueAtTime(150, now);
+            oscillator.frequency.exponentialRampToValueAtTime(100, now + 0.3);
+            
+            gainNode.gain.setValueAtTime(0.1, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            
+            oscillator.start(now);
+            oscillator.stop(now + 0.3);
+        } else if (type === 'gameover') {
+            // ゲームオーバー音：下がる音
+            oscillator.type = 'triangle';
+            oscillator.frequency.setValueAtTime(440, now);
+            oscillator.frequency.exponentialRampToValueAtTime(55, now + 0.8);
+            
+            gainNode.gain.setValueAtTime(0.1, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+            
+            oscillator.start(now);
+            oscillator.stop(now + 0.8);
+        }
+    }
+    // ------------------------
+
+    const colors = {
+        easy: '#00ff41',
+        normal: '#00d4ff',
+        hard: '#ffff00',
+        expert: '#ff9d00',
+        lunatic: '#ff003c'
+    };
+
+    function updateTheme(level) {
+        const color = colors[level];
+        document.documentElement.style.setProperty('--current-theme', color);
+    }
+
+    function updateBestScores() {
+        ['easy', 'normal', 'hard', 'expert', 'lunatic'].forEach(lvl => {
+            const high = localStorage.getItem('math_high_score_' + lvl) || 0;
+            document.getElementById('best-' + lvl).innerText = high;
+        });
+    }
+
+    function startGame(level) {
+        initAudio(); // ユーザーのアクションでオーディオを許可
+        
+        currentLevel = level;
+        updateTheme(level);
+        score = 0;
+        combo = 0;
+        
+        const comboEl = document.getElementById('combo-display');
+        comboEl.style.opacity = "0";
+        comboEl.innerText = "";
+        comboEl.classList.remove('combo-anim');
+        
+        timeLeft = (level === 'lunatic') ? 8.0 : 10.0;
+        document.getElementById('current-score').innerText = score;
+        showScreen('game-screen');
+        generateQuestion();
+        startTimer();
+        setTimeout(() => document.getElementById('answer').focus(), 100);
+    }
+
+    function startTimer() {
+        if (timerId) clearInterval(timerId);
+        timerId = setInterval(() => {
+            timeLeft -= 0.1;
+            document.getElementById('timer').innerText = timeLeft.toFixed(1);
+            if (timeLeft <= 0) endGame();
+        }, 100);
+    }
+
+    function generateQuestion() {
+        let qText = "";
+        let result = 0;
+
+        if (currentLevel === 'easy') {
+            const a = Math.floor(Math.random() * 50) + 5, b = Math.floor(Math.random() * 50) + 5;
+            result = a + b; qText = `${a} + ${b}`;
+        } 
+        else if (currentLevel === 'normal') {
+            const a = Math.floor(Math.random() * 20) + 2, b = Math.floor(Math.random() * 15) + 2;
+            result = a * b; qText = `${a} × ${b}`;
+        } 
+        else if (currentLevel === 'hard') {
+            const type = Math.floor(Math.random() * 3);
+            if (type === 0) {
+                const a = Math.floor(Math.random() * 12) + 2, b = Math.floor(Math.random() * 12) + 2, c = Math.floor(Math.random() * 10) + 2;
+                qText = `(${a} + ${b}) × ${c}`; result = (a + b) * c;
+            } else if (type === 1) {
+                const b = Math.floor(Math.random() * 10) + 2, a = b + Math.floor(Math.random() * 10) + 1, c = Math.floor(Math.random() * 10) + 2;
+                qText = `(${a} - ${b}) × ${c}`; result = (a - b) * c;
+            } else {
+                const c = Math.floor(Math.random() * 6) + 2, res = Math.floor(Math.random() * 10) + 2, b = c * res, a = Math.floor(Math.random() * 20) + 5;
+                qText = `${a} + (${b} ÷ ${c})`; result = a + res;
+            }
+        } 
+        else if (currentLevel === 'expert') {
+            const type = Math.floor(Math.random() * 3);
+            if (type === 0) {
+                const a = Math.floor(Math.random() * 80) + 11, b = Math.floor(Math.random() * 8) + 2;
+                qText = `${a} × ${b}`; result = a * b;
+            } else if (type === 1) {
+                const a = Math.floor(Math.random() * 90) + 10, b = Math.floor(Math.random() * 90) + 10, c = Math.floor(Math.random() * 90) + 10;
+                qText = `${a} + ${b} - ${c}`; result = a + b - c;
+            } else {
+                const a = Math.floor(Math.random() * 15) + 2, b = Math.floor(Math.random() * 9) + 2, c = Math.floor(Math.random() * 50) + 1;
+                qText = `(${a} × ${b}) + ${c}`; result = (a * b) + c;
+            }
+        }
+        else { // LUNATIC
+            const type = Math.floor(Math.random() * 4);
+            if (type === 0) {
+                const c = Math.floor(Math.random() * 8) + 2, resInner = Math.floor(Math.random() * 12) + 2, b = c * resInner, a = Math.floor(Math.random() * 15) + 2;
+                qText = `${a} × (${b} ÷ ${c})`; result = a * resInner;
+            } else if (type === 1) {
+                const a = Math.floor(Math.random() * 15) + 2, b = Math.floor(Math.random() * 12) + 2, d = Math.floor(Math.random() * 9) + 2, resDiv = Math.floor(Math.random() * 15) + 2, c = d * resDiv;
+                qText = `(${a}×${b}) + (${c}÷${d})`; result = (a * b) + resDiv;
+            } else if (type === 2) {
+                const a = Math.floor(Math.random() * 20) - 10, b = Math.floor(Math.random() * 15) + 5;
+                qText = `${a} × ${b}`; result = a * b;
+            } else {
+                const a = Math.floor(Math.random() * 600) + 100, b = Math.floor(Math.random() * 400) + 100, c = Math.floor(Math.random() * 200) + 100;
+                qText = `${a} - ${b} - ${c}`; result = a - b - c;
+            }
+        }
+
+        currentQuestion = { result };
+        document.getElementById('question').innerText = qText;
+        document.getElementById('answer').value = '';
+    }
+
+    function checkAnswer() {
+        const val = parseInt(document.getElementById('answer').value);
+        if (isNaN(val)) return;
+
+        const comboEl = document.getElementById('combo-display');
+        const cardEl = document.getElementById('main-card');
+
+        if (val === currentQuestion.result) {
+            playSound('correct'); // 正解音を鳴らす
+            
+            score++;
+            combo++; 
+            
+            let baseGain = (currentLevel === 'lunatic' || currentLevel === 'expert') ? 4.0 : 3.0;
+            let comboBonus = (combo > 1) ? Math.min((combo - 1) * 0.2, 2.0) : 0;
+            let totalGain = baseGain + comboBonus;
+            
+            timeLeft += totalGain;
+            showBonus(`+${totalGain.toFixed(1)}s`, colors[currentLevel]);
+            
+            if (combo >= 2) {
+                comboEl.innerText = `${combo} COMBO!`;
+                comboEl.classList.remove('combo-anim');
+                void comboEl.offsetWidth; 
+                comboEl.classList.add('combo-anim');
+            }
+
+            cardEl.classList.remove('flash');
+            void cardEl.offsetWidth; 
+            cardEl.classList.add('flash');
+            setTimeout(() => {
+                cardEl.classList.remove('flash');
+            }, 300);
+
+            generateQuestion();
+        } else {
+            playSound('wrong'); // ミス音を鳴らす
+            
+            combo = 0;
+            comboEl.style.opacity = "0";
+            comboEl.classList.remove('combo-anim');
+
+            cardEl.classList.remove('shake');
+            void cardEl.offsetWidth; 
+            cardEl.classList.add('shake');
+            setTimeout(() => {
+                cardEl.classList.remove('shake');
+            }, 400);
+
+            if (currentLevel === 'lunatic') { timeLeft -= 2.0; showBonus("-2.0s", "#ff003c"); }
+            else if (currentLevel === 'expert') { timeLeft -= 1.0; showBonus("-1.0s", "#ff9d00"); }
+            
+            document.getElementById('answer').value = '';
+        }
+        document.getElementById('current-score').innerText = score;
+    }
+
+    function showBonus(text, color) {
+        const bonusEl = document.getElementById('bonus');
+        bonusEl.innerText = text;
+        bonusEl.style.color = color;
+        bonusEl.style.opacity = "1";
+        setTimeout(() => bonusEl.style.opacity = "0", 600);
+    }
+
+    function getRankTitle(s) {
+        if (s === 0)  return "ポンコツ電卓";
+        if (s <= 5)   return "そろばん初心者";
+        if (s <= 15)  return "暗算アマチュア";
+        if (s <= 25)  return "一般演算士";
+        if (s <= 40)  return "電脳ブレイン";
+        if (s <= 60)  return "人間CPU";
+        return "演算神 (特異点)";
+    }
+
+    function endGame() {
+        clearInterval(timerId);
+        playSound('gameover'); // ゲームオーバー音を鳴らす
+        
+        document.getElementById('final-score').innerText = score;
+        document.getElementById('rank-display').innerText = `RANK: ${getRankTitle(score)}`;
+
+        const key = 'math_high_score_' + currentLevel;
+        const high = localStorage.getItem(key) || 0;
+        if (score > parseInt(high)) localStorage.setItem(key, score);
+        showScreen('result-screen');
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if (id === 'start-screen') updateBestScores();
+    }
+
+    document.getElementById('answer').addEventListener('keypress', (e) => { if (e.key === 'Enter') checkAnswer(); });
+    
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (timerId) clearInterval(timerId);
+            document.getElementById('answer').value = '';
+            
+            document.getElementById('main-card').classList.remove('shake');
+            document.getElementById('main-card').classList.remove('flash');
+            
+            const comboEl = document.getElementById('combo-display');
+            comboEl.style.opacity = "0";
+            comboEl.innerText = "";
+            comboEl.classList.remove('combo-anim');
+            
+            updateTheme('normal');
+            showScreen('start-screen');
+        }
+    });
+
+    window.onload = updateBestScores;
+</script>
+</body>
+</html>
